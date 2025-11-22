@@ -1,0 +1,425 @@
+import React, { useState, useEffect, useRef } from 'react';
+// IMPORTAÇÕES LIMPAS (Apenas o que estamos usando)
+import { Star, ArrowRight, Instagram, Twitter, X, Play, Sparkles, Youtube, Check } from 'lucide-react';
+
+// --- 1. ÍCONE PERSONALIZADO DO DISCORD ---
+const DiscordIcon = ({ size = 20, color = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} xmlns="http://www.w3.org/2000/svg">
+    <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.6853-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/>
+  </svg>
+);
+
+// --- CORES GLOBAIS ---
+const colors = {
+  bg: '#050014',        
+  text: '#7DF9FF',      
+  accent: '#FF6B00',    
+  highlight: '#E0FFFF', 
+  dark: '#0a0020',      
+};
+
+// --- 2. COMPONENTE DE LINK SOCIAL (Agora separado para evitar erros) ---
+const SocialLink = ({ icon: Icon, label, link, customColor, isCopyMode = false }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleClick = (e) => {
+    if (isCopyMode) {
+      e.preventDefault();
+      
+      // Tenta copiar (Método Compatível)
+      const textToCopy = label;
+      
+      if (navigator.clipboard && window.isSecureContext) {
+         navigator.clipboard.writeText(textToCopy).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+         });
+      } else {
+         // Fallback para navegadores antigos ou sem HTTPS
+         const textArea = document.createElement("textarea");
+         textArea.value = textToCopy;
+         textArea.style.position = "fixed";
+         textArea.style.left = "-9999px";
+         document.body.appendChild(textArea);
+         textArea.focus();
+         textArea.select();
+         try {
+            document.execCommand('copy');
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+         } catch (err) {
+            console.error('Erro ao copiar', err);
+         }
+         document.body.removeChild(textArea);
+      }
+    }
+  };
+
+  return (
+    <a 
+      href={isCopyMode ? '#' : link} 
+      target={isCopyMode ? '_self' : '_blank'}
+      rel="noopener noreferrer"
+      onClick={handleClick}
+      className="block relative group cursor-pointer w-full"
+    >
+      {/* Shape Sombra */}
+      <div className="absolute inset-0 translate-x-2 translate-y-2 border-2 border-black transition-transform group-hover:translate-x-3 group-hover:translate-y-3" 
+           style={{ backgroundColor: copied ? '#22c55e' : (customColor || colors.accent) }}></div> 
+
+      {/* Shape Botão */}
+      <div className="relative flex items-center p-4 border-2 border-black transition-transform group-hover:-translate-y-1 group-hover:-translate-x-1"
+           style={{ backgroundColor: colors.text }}>
+        
+        <div className="mr-4 p-1 border-2 border-black rounded-full bg-white text-black flex items-center justify-center">
+          {copied ? <Check size={20} /> : <Icon size={20} />}
+        </div>
+
+        <span className="font-mono font-black text-lg text-black tracking-wider">
+          {copied ? 'COPIED!' : label}
+        </span>
+        
+        {!copied && (
+            <ArrowRight className="ml-auto text-black group-hover:rotate-[-45deg] transition-transform" />
+        )}
+      </div>
+    </a>
+  );
+};
+
+// --- 3. MODAL DE CONTATO ---
+const ContactModal = ({ isOpen, onClose }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/90 backdrop-blur-md transition-opacity" onClick={onClose}></div>
+      
+      <div className="relative bg-[#050014] border-4 w-full max-w-md p-8 animate-in zoom-in-95 duration-200 shadow-[0_0_50px_rgba(255,107,0,0.3)]"
+           style={{ borderColor: colors.text }}>
+        
+        <div className="flex justify-between items-center mb-8 border-b-2 pb-4 border-dashed" style={{ borderColor: colors.accent }}>
+          <h3 className="text-2xl font-cute" style={{ color: colors.text }}>COMMS PANEL</h3>
+          <button onClick={onClose} className="hover:rotate-90 transition-transform" style={{ color: colors.accent }}>
+            <X size={32} strokeWidth={3} />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <SocialLink 
+              icon={DiscordIcon} 
+              label="andreproducer" 
+              link="#" 
+              customColor="#5865F2"
+              isCopyMode={true} 
+          />
+          <SocialLink 
+              icon={Twitter} 
+              label="@andrepr_oducer" 
+              link="https://x.com/andrepr_oducer" 
+              customColor={colors.highlight} 
+          />
+          <SocialLink 
+              icon={Instagram} 
+              label="@andrepr.oducer" 
+              link="https://www.instagram.com/andrepr.oducer/" 
+              customColor={colors.accent} 
+          />
+          <SocialLink 
+              icon={Youtube} 
+              label="@andrepr.oducer" 
+              link="https://www.youtube.com/@andrepr.oducer" 
+              customColor="#FF0000" 
+          />
+        </div>
+
+        <div className="mt-8 text-center font-mono text-xs opacity-50" style={{ color: colors.text }}>
+          // WAITING FOR INPUT...
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- 4. COMPONENTE PRINCIPAL ---
+const Portfolio = () => {
+  const [activeSection, setActiveSection] = useState('work');
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [isModalOpen, setIsModalOpen] = useState(false); 
+  const [isContactOpen, setIsContactOpen] = useState(false); 
+
+  // Parallax effect
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      setMousePos({
+        x: (e.clientX / window.innerWidth) * 20 - 10,
+        y: (e.clientY / window.innerHeight) * 20 - 10,
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  // Travar scroll
+  useEffect(() => {
+    if (isModalOpen || isContactOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [isModalOpen, isContactOpen]);
+
+  // Assets
+  const noiseBase64 = "data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.4'/%3E%3C/svg%3E";
+
+  const NoiseTexture = () => (
+    <div className="pointer-events-none fixed inset-0 z-40 opacity-[0.15] mix-blend-screen" 
+         style={{ backgroundImage: `url("${noiseBase64}")` }}>
+    </div>
+  );
+
+  const halftoneStyle = {
+    backgroundImage: `radial-gradient(${colors.accent} 1px, transparent 1px)`,
+    backgroundSize: '16px 16px',
+    backgroundPosition: '0 0',
+  };
+
+  const FontStyles = () => (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Rubik+Bubbles&family=Grandstander:wght@400;900&display=swap');
+      .font-graffiti { font-family: 'Rubik Bubbles', system-ui, cursive; }
+      .font-cute { font-family: 'Grandstander', system-ui, cursive; font-weight: 900; letter-spacing: -0.02em; }
+      ::selection {
+        background-color: ${colors.accent};
+        color: ${colors.text};
+      }
+      html { scroll-behavior: smooth; }
+    `}</style>
+  );
+
+  const TornPaperEdge = ({ className, inverted = false, fillColor }) => (
+    <div className={`absolute left-0 w-full overflow-hidden leading-none ${className}`} style={{ height: '50px', zIndex: 5 }}>
+      <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="block w-full h-full" style={{ transform: inverted ? 'rotate(180deg)' : 'none' }}>
+        <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill={fillColor || colors.bg} />
+      </svg>
+    </div>
+  );
+
+  const AbstractPlanet = ({ className, color }) => (
+    <svg viewBox="0 0 100 100" className={`absolute animate-spin-slow ${className}`} style={{ color: color }}>
+      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="10 5" />
+      <ellipse cx="50" cy="50" rx="45" ry="15" fill="none" stroke="currentColor" strokeWidth="2" transform="rotate(-30 50 50)" />
+      <circle cx="30" cy="30" r="5" fill="currentColor" />
+    </svg>
+  );
+
+  const NavItem = ({ targetId, label }) => {
+    const handleClick = () => {
+      setActiveSection(targetId);
+      const section = document.getElementById(targetId);
+      if (section) section.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    return (
+      <button
+        onClick={handleClick}
+        className={`relative px-4 py-2 font-bold text-lg uppercase tracking-widest transition-all transform hover:-rotate-2 hover:scale-110`}
+        style={{ 
+          color: activeSection === targetId ? colors.text : colors.accent, 
+          textShadow: activeSection === targetId ? `0px 0px 8px ${colors.accent}` : 'none'
+        }}
+      >
+        {label}
+        {activeSection === targetId && (
+          <span className="absolute -bottom-1 left-0 w-full h-1 transform -skew-x-12" style={{ backgroundColor: colors.text, boxShadow: `0 0 10px ${colors.text}` }} />
+        )}
+      </button>
+    );
+  };
+
+  const VideoModal = ({ isOpen, onClose }) => {
+    if (!isOpen) return null;
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+        <div className="absolute inset-0 bg-black/90 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
+        <div className="relative w-full max-w-6xl aspect-video bg-black border-4 animate-in fade-in zoom-in duration-300" 
+             style={{ borderColor: colors.text, boxShadow: `0px 0px 50px ${colors.accent}80` }}>
+          <button onClick={onClose} className="absolute -top-6 -right-4 md:-right-6 text-black p-2 md:p-3 border-2 border-black hover:scale-110 transition-transform z-50 shadow-[4px_4px_0px_0px_#000] rotate-3 hover:rotate-0"
+            style={{ backgroundColor: colors.text }}>
+            <X size={32} strokeWidth={3} />
+          </button>
+          <video className="w-full h-full object-cover" controls autoPlay src="https://assets.mixkit.co/videos/preview/mixkit-abstract-video-of-a-man-with-heads-like-statues-32647-large.mp4">Seu navegador não suporta vídeo.</video>
+        </div>
+      </div>
+    );
+  };
+
+  const ProjectCard = ({ title, category, videoSrc }) => {
+    const [isHovered, setIsHovered] = useState(false);
+    const videoRef = useRef(null);
+    useEffect(() => {
+      if (videoRef.current) {
+        if (isHovered) {
+          videoRef.current.currentTime = 0;
+          const playPromise = videoRef.current.play();
+          if (playPromise !== undefined) playPromise.catch(e => console.log(e));
+        } else {
+          videoRef.current.pause();
+        }
+      }
+    }, [isHovered]);
+
+    return (
+      <div className="group relative w-full cursor-pointer mb-12" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} onClick={() => setIsModalOpen(true)}>
+        <div className="absolute inset-0 translate-x-3 translate-y-3 border-2 border-black transition-all group-hover:translate-x-4 group-hover:translate-y-4" style={{ backgroundColor: colors.accent, boxShadow: `0 0 20px ${colors.accent}50` }} />
+        <div className="relative p-1 border-2 border-black transition-transform transform group-hover:-translate-y-1 group-hover:-translate-x-1 duration-200" style={{ backgroundColor: colors.text }}>
+          <div className="h-64 w-full bg-black relative overflow-hidden border-b-2 border-black">
+            <div className={`absolute inset-0 z-10 transition-opacity duration-300 pointer-events-none ${isHovered ? 'opacity-0' : 'opacity-60'}`} style={halftoneStyle}></div>
+            {videoSrc ? (
+              <video ref={videoRef} src={videoSrc} loop muted playsInline className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity grayscale group-hover:grayscale-0 mix-blend-screen" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: colors.bg }}>
+                 <span className="text-6xl font-black opacity-30 rotate-12 uppercase" style={{ color: colors.text }}>Orbit</span>
+              </div>
+            )}
+            <div className="absolute bottom-2 right-2 z-20 bg-black px-2 py-1 text-xs font-mono uppercase" style={{ color: colors.text }}>{category}</div>
+            <div className={`absolute inset-0 z-20 flex items-center justify-center pointer-events-none transition-all duration-300 ${isHovered ? 'scale-100 opacity-100' : 'scale-50 opacity-0'}`}>
+               <div className="rounded-full p-3 border-2 border-black" style={{ backgroundColor: colors.accent, boxShadow: `0 0 15px ${colors.accent}` }}>
+                 <Play className="text-black w-6 h-6 fill-black" />
+               </div>
+            </div>
+          </div>
+          <div className="p-4 relative">
+             <h3 className="text-3xl font-black text-black uppercase italic leading-none mb-2 transition-colors group-hover:text-white"
+                 style={{ textShadow: isHovered ? `2px 2px 0px ${colors.accent}` : 'none' }}>
+              {title}
+             </h3>
+             <p className="text-black font-mono text-sm leading-tight">Cosmic motion graphics & interstellar VFX.</p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // --- RENDER DO APP ---
+  return (
+    <div className="min-h-screen w-full overflow-x-hidden font-sans relative" style={{ backgroundColor: colors.bg, color: colors.text }}>
+      <FontStyles />
+      <NoiseTexture />
+      
+      <VideoModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
+
+      <div className="fixed inset-0 z-0 pointer-events-none">
+         {[...Array(50)].map((_, i) => (
+           <Star key={i} size={Math.random() * 4 + 2} fill={colors.text} className="absolute animate-pulse" style={{ top: `${Math.random()*100}%`, left: `${Math.random()*100}%`, opacity: Math.random(), animationDelay: `${Math.random()*2}s` }} />
+         ))}
+      </div>
+
+      <header className="fixed top-0 w-full z-50 px-6 py-4 flex justify-between items-center" style={{ color: colors.text, textShadow: `0 0 5px ${colors.accent}` }}>
+        <h1 className="text-3xl font-cute tracking-tight uppercase border-2 border-current px-2 transform rotate-1 bg-black/50 backdrop-blur-md">My<span style={{ color: colors.text }}>Portfolio</span></h1>
+        <nav className="hidden md:flex space-x-4 bg-black/50 backdrop-blur-md p-2 rounded-full border-2 border-current">
+          <NavItem targetId="work" label="Work" />
+          <NavItem targetId="about" label="About" />
+          <NavItem targetId="contact" label="Contact" />
+        </nav>
+        <button className="md:hidden" style={{ color: colors.text }}><div className="w-8 h-1 bg-current mb-1 box-shadow-glow"></div><div className="w-8 h-1 bg-current mb-1 box-shadow-glow"></div></button>
+      </header>
+
+      <main className="relative z-10 pt-0">
+        <section className="relative min-h-screen flex flex-col justify-center items-center overflow-hidden px-4">
+          <AbstractPlanet className="top-20 left-10 w-32 h-32 opacity-60" color={colors.accent} />
+          <AbstractPlanet className="bottom-40 right-20 w-48 h-48 opacity-40" color={colors.text} />
+          <Sparkles className="absolute top-1/3 right-1/4 w-12 h-12 animate-spin-slow" color={colors.highlight} />
+          <div className="relative text-center z-20 max-w-6xl">
+            <h2 className="text-[15vw] md:text-[11rem] font-graffiti leading-[0.8] tracking-widest relative z-10" style={{ color: 'transparent', WebkitTextStroke: `3px ${colors.text}`, textShadow: `0 0 20px ${colors.text}40`, transform: `translate(${mousePos.x * 0.5}px, ${mousePos.y * 0.5}px)` }}>MOTION</h2>
+            <h2 className="text-[15vw] md:text-[11rem] font-graffiti leading-[0.8] tracking-widest relative inline-block z-10" style={{ color: colors.text, textShadow: `8px 8px 0px ${colors.accent}, 0 0 30px ${colors.text}`, transform: `translate(-${mousePos.x}px, -${mousePos.y}px) rotate(-2deg)` }}>EDITOR
+              <svg className="absolute -bottom-4 left-0 w-full h-8" style={{ color: colors.accent, filter: `drop-shadow(0 0 5px ${colors.accent})` }} viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M5,10 Q50,20 100,10 T195,10" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg>
+            </h2>
+          </div>
+        </section>
+
+        <div className="relative h-24 w-full z-20 -mt-10 transform rotate-1 scale-105 flex items-center justify-center overflow-hidden border-y-4 border-black" style={{ backgroundColor: colors.accent }}>
+           <div className="flex animate-marquee whitespace-nowrap">
+             {[...Array(6)].map((_, i) => (
+               <span key={i} className="font-black text-4xl mx-8 uppercase italic flex items-center gap-4" style={{ color: colors.text, textShadow: '2px 2px 0px black' }}>
+                 MOTION GRAPHICS <Star fill={colors.bg} className="w-6 h-6"/> VISUAL RHYTHM <Star fill={colors.bg} className="w-6 h-6"/> INTERSTELLAR VFX <Star fill={colors.bg} className="w-6 h-6"/>
+               </span>
+             ))}
+           </div>
+        </div>
+
+        <section id="work" className="relative py-32 px-6" style={{ backgroundColor: colors.bg }}>
+           <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none" style={halftoneStyle}></div>
+           <div className="max-w-7xl mx-auto relative z-10">
+             <div className="flex flex-col md:flex-row justify-between items-end mb-20 border-b-4 border-dashed pb-4" style={{ borderColor: colors.accent }}>
+               <h3 className="text-6xl md:text-8xl font-black uppercase" style={{ color: colors.text, textShadow: `4px 4px 0px ${colors.accent}` }}>Selected<br/><span className="pl-20" style={{ color: colors.accent, textShadow: `2px 2px 0px ${colors.text}` }}>Transmissions</span></h3>
+               <p className="font-mono text-lg max-w-sm text-right mb-4" style={{ color: colors.text }}>Incoming signals from across the galaxy.</p>
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 gap-y-24">
+               <ProjectCard title="Nebula Campaign" category="Commercial" />
+               <ProjectCard title="Hyperdrive Video" category="VFX / Edit" />
+               <ProjectCard title="Cyber Intro" category="Motion 3D" />
+               <ProjectCard title="Music Video" category="Edit" />
+               <ProjectCard title="Social Clips" category="Shorts" />
+               <ProjectCard title="Art Direction" category="Visuals" />
+             </div>
+           </div>
+        </section>
+
+        <section id="about" className="relative py-24 clip-path-slanted" style={{ backgroundColor: colors.text, color: colors.bg }}>
+          <TornPaperEdge className="-top-12" fillColor={colors.text} />
+          <div className="max-w-5xl mx-auto px-6 flex flex-col md:flex-row gap-12 items-center relative z-10">
+            <div className="w-full md:w-1/2 relative">
+               <div className="border-4 border-black p-2 bg-white transform -rotate-2" style={{ boxShadow: `10px 10px 0px 0px ${colors.accent}` }}>
+                 <div className="aspect-square relative overflow-hidden group" style={{ backgroundColor: colors.bg }}>
+                   <img src="https://i.imgur.com/KFRD9yz.jpg" alt="Editor" className="absolute inset-0 w-full h-full object-cover grayscale contrast-125 mix-blend-luminosity hover:mix-blend-normal transition-all duration-500" />
+                   <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: `url("${noiseBase64}")`, mixBlendMode: 'overlay', opacity: 0.6 }}></div>
+                   <div className="absolute inset-0 mix-blend-multiply opacity-60" style={{ backgroundColor: colors.accent }}></div>
+                 </div>
+               </div>
+            </div>
+            <div className="w-full md:w-1/2">
+              <h4 className="text-2xl font-cute inline-block px-3 py-2 mb-4 transform -skew-x-12 border-2 border-black" style={{ backgroundColor: colors.bg, color: colors.text, boxShadow: `4px 4px 0px ${colors.accent}` }}>THIS IS ME</h4>
+              <h2 className="text-4xl md:text-5xl font-black mb-6 leading-tight text-black">ENERGY IN<br/>EVERY <span className="italic" style={{ color: colors.accent, textShadow: '2px 2px 0px black' }}>FRAME.</span></h2>
+              <p className="text-lg font-medium mb-6 leading-relaxed border-l-4 border-black pl-4 text-black font-cute">25 trips around the sun and I still haven't learned to sit still. I intercept boredom signals and glitch them into pure visual adrenaline. I treat pixels like toys and deadlines like high scores to beat. From crumpled paper to futuristic neon, I craft universes where the only rule is: never be boring.</p>
+              <div className="flex flex-wrap gap-2">
+                {['MOTION DESIGN', '2D & 3D ANIMATION', 'VIDEO EDITING', 'VFX & COMPOSITING'].map(tag => (
+                   <span key={tag} className="px-2 py-1 border-2 border-black font-bold text-[0.7rem] tracking-wider uppercase bg-white text-black">{tag}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <TornPaperEdge className="-bottom-12" inverted fillColor={colors.text} />
+        </section>
+
+        <section id="contact" className="relative py-32 px-6 text-center" style={{ backgroundColor: colors.bg }}>
+           <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none" style={halftoneStyle}></div>
+           <div className="max-w-3xl mx-auto relative z-10">
+             <Star className="w-12 h-12 mx-auto mb-6 animate-spin-slow" style={{ color: colors.text, filter: `drop-shadow(0 0 10px ${colors.text})` }} />
+             <h2 className="text-6xl md:text-8xl font-black mb-4" style={{ color: colors.text, textShadow: `4px 4px 0px ${colors.accent}` }}>READY TO <span className="text-transparent bg-clip-text" style={{ backgroundImage: `linear-gradient(to right, ${colors.text}, ${colors.accent})` }}>RENDER?</span></h2>
+             <p className="text-xl mb-8 font-cute" style={{ color: colors.highlight }}>Got a vision? Let's bring it to life.</p>
+             
+             <button 
+                onClick={() => setIsContactOpen(true)}
+                className="inline-block relative group"
+             >
+               <span className="absolute inset-0 transform translate-x-2 translate-y-2 transition-transform group-hover:translate-x-4 group-hover:translate-y-4" style={{ backgroundColor: colors.accent, boxShadow: `0 0 20px ${colors.accent}` }}></span>
+               <span className="relative block border-4 border-black px-12 py-4 text-2xl font-black uppercase tracking-widest transition-all hover:scale-105" style={{ backgroundColor: colors.text, color: 'black' }}>START PROJECT</span>
+             </button>
+           </div>
+           <footer className="absolute bottom-4 left-0 w-full text-center opacity-60 text-sm font-mono" style={{ color: colors.text }}>© 2025 COSMIC MOTION LABS. END TRANSMISSION.</footer>
+        </section>
+      </main>
+      <style>{`
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .animate-marquee { animation: marquee 20s linear infinite; }
+        .animate-spin-slow { animation: spin 20s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .box-shadow-glow { box-shadow: 0 0 5px ${colors.text}; }
+      `}</style>
+    </div>
+  );
+};
+
+export default Portfolio;
